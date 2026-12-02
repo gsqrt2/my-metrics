@@ -36,6 +36,20 @@ export const passwordChangeSchema = z
     path: ['confirm'],
   })
 
+// Setting up an account invited from the Supabase dashboard: a name and a
+// first password.
+export const welcomeSchema = z
+  .object({
+    displayName: displayNameSchema.shape.displayName,
+    password: newPasswordField,
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    message: "The passwords don't match.",
+    path: ['confirm'],
+  })
+
 export type DisplayNameValues = z.infer<typeof displayNameSchema>
+export type WelcomeValues = z.infer<typeof welcomeSchema>
 export type EmailChangeValues = z.infer<ReturnType<typeof emailChangeSchema>>
 export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>

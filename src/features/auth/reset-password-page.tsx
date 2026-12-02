@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 
 import { FormField } from '@/components/form-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -18,41 +18,15 @@ import {
   newPasswordSchema,
   type NewPasswordValues,
 } from '@/features/auth/schemas'
-import { useAuth } from '@/features/auth/use-auth'
+import { useEmailLink } from '@/features/auth/use-email-link'
 import { supabase } from '@/lib/supabase'
-
-type LinkState = 'verifying' | 'valid' | 'invalid'
 
 // Reached from the link in the password reset email (see
 // supabase/templates/recovery.html): /reset-password?token_hash=…&type=recovery
 export function ResetPasswordPage() {
-  const { status, session } = useAuth()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const tokenHash = searchParams.get('token_hash')
-  const [linkState, setLinkState] = useState<LinkState>('verifying')
-  const verifyStarted = useRef(false)
+  const link = useEmailLink('recovery', { afterReload: true })
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (status === 'loading' || verifyStarted.current) return
-    verifyStarted.current = true
-
-    if (!tokenHash) {
-      // No token: only valid if the link was already verified in this
-      // session (e.g. after a reload).
-      setLinkState(session ? 'valid' : 'invalid')
-      return
-    }
-
-    // The token works once, so verify it only once (Strict Mode runs effects twice).
-    supabase.auth
-      .verifyOtp({ token_hash: tokenHash, type: 'recovery' })
-      .then(({ error }) => {
-        setLinkState(error ? 'invalid' : 'valid')
-        setSearchParams({}, { replace: true })
-      })
-  }, [status, session, tokenHash, setSearchParams])
 
   const form = useForm<NewPasswordValues>({
     resolver: zodResolver(newPasswordSchema),
@@ -76,7 +50,7 @@ export function ResetPasswordPage() {
     setDone(true)
   })
 
-  if (linkState === 'verifying') {
+  if (link.state === 'verifying') {
     return (
       <Card>
         <CardHeader>
@@ -88,7 +62,7 @@ export function ResetPasswordPage() {
     )
   }
 
-  if (linkState === 'invalid') {
+  if (link.state === 'invalid') {
     return (
       <Card>
         <CardHeader>

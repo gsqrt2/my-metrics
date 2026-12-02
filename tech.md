@@ -66,7 +66,7 @@ GitHub Actions: CI and deploys (this repo); keep-alive ping and nightly backup (
   3. It calls `accept_invite` for the new user (§5).
 - In code (step 9): `supabase/functions/redeem-invite`, public (`verify_jwt = false` in `config.toml`: the invitee has no account yet; the invite token is the permission). It checks the input (name 1–80 characters, password ≥ 8) and the invite with `get_invite_preview`, creates the user, then signs in as them and calls `accept_invite`, so joining has one code path. If joining fails, it deletes the new user again, so no account is left without its group. Errors come back as codes (`email_taken`, `invite_invalid`, `subject_unavailable`, …) that the app turns into messages. After it succeeds, the app logs in with the new email and password.
 - **Email/password is the only provider.** All OAuth providers (Google included) stay disabled in Supabase Auth.
-- The **operator** creates the first account(s) in the Supabase dashboard.
+- The **operator** creates accounts in the Supabase dashboard: "Create new user" with a password, or "Send invitation". The invitation uses our template (`supabase/templates/invite.html`), whose link goes to `/welcome?token_hash=…&type=invite`. That page verifies it like the password reset (`useEmailLink`, which signs the user in) and asks for a name and a first password. The link expires after `otp_expiry` (an hour), like the other email links.
 
 ### Other auth flows
 - **Sessions:** supabase-js keeps the session in `localStorage` and refreshes it automatically. An `AuthProvider` listens to `onAuthStateChange`; a `RequireAuth` route wrapper sends logged-out visitors to `/login` and back to the requested page afterwards.

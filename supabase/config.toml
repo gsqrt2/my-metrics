@@ -248,10 +248,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Invites sent by the operator from the dashboard (spec FR-1), not the app's
+# own logbook invites. Links to the app, where the new user chooses a name and
+# a password.
+[auth.email.template.invite]
+subject = "You're invited to my-metrics"
+content_path = "./supabase/templates/invite.html"
 
 # Password reset (spec FR-1). The link carries a token hash that the app verifies
 # itself, so it also works when the email is opened on another device.

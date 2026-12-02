@@ -2,11 +2,14 @@ import { expect, test } from '@playwright/test'
 
 import {
   clearMailbox,
+  deleteAccounts,
+  inviteFromDashboard,
   latestEmailText,
   restoreSeedPassword,
   SEED_PASSWORD,
   users,
 } from './support/local-supabase'
+import { logIn } from './support/login'
 
 // These tests start logged out.
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -97,5 +100,54 @@ test('a forgotten password can be reset through the emailed link', async ({
     ).toBeVisible()
   } finally {
     await restoreSeedPassword(users.kim.email, newPassword).catch(() => {})
+  }
+})
+
+test('someone invited from the Supabase dashboard chooses a name and password', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'runs on desktop only')
+
+  const email = `e2e-welcome-${Date.now()}@example.com`
+  const password = `welcome-${Date.now()}`
+  try {
+    await inviteFromDashboard(email)
+    const text = await latestEmailText(email)
+    const link = text.match(/https?:\/\/\S+\/welcome\?\S+/)?.[0]
+    expect(link, 'welcome link in the email').toBeTruthy()
+
+    await page.goto(link!)
+    await expect(
+      page.getByRole('heading', { name: 'Welcome to my-metrics' }),
+    ).toBeVisible()
+    await expect(page.getByText(email)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Set up account' }).click()
+    await expect(page.getByText('Enter a display name.')).toBeVisible()
+
+    await page.getByLabel('Your name').fill('Wendy Welcome')
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByLabel('Repeat password').fill(password)
+    await page.getByRole('button', { name: 'Set up account' }).click()
+    await expect(
+      page.getByRole('heading', { name: "You're all set" }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Continue to your logbooks' }).click()
+    await expect(page.getByRole('heading', { name: 'Logbooks' })).toBeVisible()
+    await page.goto('/profile')
+    await expect(page.getByLabel('Display name')).toHaveValue('Wendy Welcome')
+
+    // The password works for logging in, and the link only once.
+    await page.evaluate(() => localStorage.clear())
+    await logIn(page, email, password)
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(link!)
+    await expect(
+      page.getByRole('heading', { name: "This link doesn't work" }),
+    ).toBeVisible()
+  } finally {
+    await deleteAccounts('e2e-welcome-%@example.com')
   }
 })

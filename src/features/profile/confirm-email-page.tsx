@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -9,41 +8,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { supabase } from '@/lib/supabase'
-
-type Result =
-  | { state: 'verifying' }
-  | { state: 'changed'; email: string }
-  | { state: 'invalid' }
+import { useEmailLink } from '@/features/auth/use-email-link'
 
 // Reached from the link in the email-change email (see
 // supabase/templates/email_change.html): /confirm-email?token_hash=…&type=email_change
 export function ConfirmEmailPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const tokenHash = searchParams.get('token_hash')
-  const [result, setResult] = useState<Result>(
-    tokenHash ? { state: 'verifying' } : { state: 'invalid' },
-  )
-  const verifyStarted = useRef(false)
+  const link = useEmailLink('email_change')
+  const email = link.state === 'valid' ? link.user?.email : undefined
 
-  useEffect(() => {
-    // The token works once, so verify it only once (Strict Mode runs effects twice).
-    if (!tokenHash || verifyStarted.current) return
-    verifyStarted.current = true
-
-    supabase.auth
-      .verifyOtp({ token_hash: tokenHash, type: 'email_change' })
-      .then(({ data, error }) => {
-        setResult(
-          error || !data.user?.email
-            ? { state: 'invalid' }
-            : { state: 'changed', email: data.user.email },
-        )
-        setSearchParams({}, { replace: true })
-      })
-  }, [tokenHash, setSearchParams])
-
-  if (result.state === 'verifying') {
+  if (link.state === 'verifying') {
     return (
       <Card>
         <CardHeader>
@@ -55,7 +28,7 @@ export function ConfirmEmailPage() {
     )
   }
 
-  if (result.state === 'invalid') {
+  if (!email) {
     return (
       <Card>
         <CardHeader>
@@ -84,7 +57,7 @@ export function ConfirmEmailPage() {
         </CardTitle>
         <CardDescription>
           From now on, you log in with{' '}
-          <strong className="text-foreground">{result.email}</strong>.
+          <strong className="text-foreground">{email}</strong>.
         </CardDescription>
       </CardHeader>
       <CardContent>

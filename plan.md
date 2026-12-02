@@ -44,6 +44,7 @@ Status: ✅ done · 🚧 in progress · ⏸️ paused with open items · ⬜ not
 | "Track myself here" for the creator and watching members | ✅ | `1de35dd` | `track_myself` SQL function |
 | Log entry fixed to the logbook it's opened from; floating button only on browsing pages | ✅ | `a568866` | |
 | Duplicate-code cleanup: date helpers, Confirm, shared entry form fields and validation, shared Edge Function code (`_shared/http.ts`), NotAllowed page | ✅ | `f2b3ff5` | textual repetitions left on purpose |
+| Dashboard invites ask for a password (and name): own `invite.html` template linking to a "Choose your password" page with `type=invite` | ✅ | | `/welcome` page; push the template with `pnpm auth:push` |
 | "Remember me" on login | dropped | | users already stay logged in until they log out |
 
 **Next:** new items in `backlog.md`.

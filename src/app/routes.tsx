@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
 import { LoginPage } from '@/features/auth/login-page'
 import { RequireAuth } from '@/features/auth/require-auth'
 import { ResetPasswordPage } from '@/features/auth/reset-password-page'
+import { WelcomePage } from '@/features/auth/welcome-page'
 import { EditGroupPage } from '@/features/groups/edit-group-page'
 import { GroupPage } from '@/features/groups/group-page'
 import { GroupsPage } from '@/features/groups/groups-page'
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'confirm-email', element: <ConfirmEmailPage /> },
+      { path: 'welcome', element: <WelcomePage /> },
       // Invite links work logged in or out (FR-20).
       { path: 'join/:token', element: <JoinPage /> },
     ],

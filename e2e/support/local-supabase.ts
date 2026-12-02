@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 import { createClient } from '@supabase/supabase-js'
@@ -49,6 +50,23 @@ function supabaseClient() {
     env.VITE_SUPABASE_PUBLISHABLE_KEY,
     { auth: { persistSession: false } },
   )
+}
+
+// Invites someone the way the operator does from the Supabase dashboard
+// (FR-1), with the local stack's secret key, which only `supabase status`
+// shows: it never goes into .env.local, which the app reads.
+export async function inviteFromDashboard(email: string) {
+  const status = execSync('pnpm exec supabase status -o env', {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
+  const secretKey = status.match(/^SECRET_KEY="?([^"\r\n]+)"?/m)?.[1]
+  if (!secretKey) throw new Error('No SECRET_KEY in `supabase status`')
+  const admin = createClient(readEnvLocal().VITE_SUPABASE_URL, secretKey, {
+    auth: { persistSession: false },
+  })
+  const { error } = await admin.auth.admin.inviteUserByEmail(email)
+  if (error) throw error
 }
 
 // Sets an account's password back to the seed password, so tests that change
